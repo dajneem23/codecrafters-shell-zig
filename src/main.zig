@@ -1,12 +1,22 @@
 const std = @import("std");
+var stdout = std.fs.File.stdout().writerStreaming(&.{});
 var stdin = std.fs.File.stdin().readerStreaming(&.{});
-
 pub fn main() !void {
-    std.debug.print("$ ", .{});
-
     var input_buffer: [1024]u8 = undefined;
-    var input_len = try stdin.read(&input_buffer);
+    while (true) {
+        try stdout.interface.print("$ ", .{});
+        // Read bytes into buffer
+        const bytes_read = try stdin.read(&input_buffer);
+        if (bytes_read == 0) break; // EOF
 
-    if (input_len > 0) input_len -= 1; // Remove the newline character
-    _ = input_buffer[0..input_len]; // TODO: Handle user input
+        // Convert slice to line (trim newline)
+        var line = input_buffer[0..bytes_read];
+        if (line.len > 0 and line[line.len - 1] == '\n') {
+            line = line[0 .. line.len - 1];
+        }
+        if (std.mem.eql(u8, line, "exit")) break;
+
+        try stdout.interface.print("{s}: command not found \n", .{line});
+        try stdout.interface.print("len: {d}\n ", .{line.len});
+    }
 }
